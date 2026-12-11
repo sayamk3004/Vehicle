@@ -24,7 +24,10 @@ class FleetJobBusyWindowsProvider implements BusyWindowsProvider
             return [];
         }
 
-        $q = JobVehicle::with(['job.jobable'])->whereIn('vehicle_id', $vehicleIds);
+        // Cancelled, failed, completed or deleted jobs hold no vehicle.
+        $q = JobVehicle::with(['job.jobable'])->whereIn('vehicle_id', $vehicleIds)
+            ->whereHas('job', fn ($j) => $j->where(fn ($w) => $w->whereNull('status')
+                ->orWhereNotIn('status', \App\Modules\Booking\Support\OrganizumDispatch::INACTIVE)));
         if ($withLock) {
             $q->lockForUpdate();
         }
