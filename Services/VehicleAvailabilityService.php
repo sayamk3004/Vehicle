@@ -55,12 +55,16 @@ class VehicleAvailabilityService implements VehicleAvailabilityChecker
         // a partial view and fail SAFE (deny availability) rather than
         // 500-ing the whole booking flow. The exception is logged with
         // provider context for ops to triage.
+        // A day either side: a 10 pm charter is still out at 1 am the next day.
+        $from = $requestedStart->copy()->subDay()->toDateString();
+        $to   = $requestedEnd->copy()->addDay()->toDateString();
+
         $windows = [];
         $sameDayCount = 0;
         $providerErrors = 0;
         foreach ($this->busyProviders as $provider) {
             try {
-                foreach ($provider->windowsFor([$vehicleId], $date, $date, withLock: true) as $w) {
+                foreach ($provider->windowsFor([$vehicleId], $from, $to, withLock: true) as $w) {
                     $windows[] = $w;
                     if ($w->start->toDateString() === $date) {
                         $sameDayCount++;
